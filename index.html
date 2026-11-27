@@ -74,11 +74,12 @@
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col sm:flex-row justify-between items-center gap-4">
         <div>
           <h2 class="text-xl font-bold text-slate-900">Registrar Frequência Individual</h2>
-          <p class="text-sm text-slate-500">Selecione o tipo de ponto abaixo. A hora exata e a localização serão anexadas ao seu registro.</p>
+          <p class="text-sm text-slate-500">Selecione o tipo de ponto abaixo. Horário oficial de Sinop - MT (UTC-4).</p>
         </div>
         <div class="text-center sm:text-right bg-slate-50 px-4 py-2 rounded-lg border border-slate-200">
           <div id="clock-display" class="text-2xl font-mono font-bold text-slate-800">--:--:--</div>
           <div id="date-display" class="text-xs font-semibold text-slate-500 uppercase">--/--/----</div>
+          <div class="text-[10px] font-bold text-teal-700 uppercase mt-0.5">Fuso: Sinop / MT</div>
         </div>
       </div>
 
@@ -185,7 +186,7 @@
       <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 class="text-xl font-bold text-slate-900">Painel de Gestão da Coordenação</h2>
-          <p class="text-sm text-slate-500">Acompanhamento de registros, justificativas e banco de horas da equipe</p>
+          <p class="text-sm text-slate-500">Acompanhamento de registros, justificativas e banco de horas da equipe (Horário de Sinop - MT)</p>
         </div>
         <button id="btn-open-modal" class="bg-teal-600 hover:bg-teal-700 text-white font-medium px-4 py-2.5 rounded-lg shadow-sm flex items-center space-x-2 text-sm">
           <i class="fa-solid fa-user-plus"></i>
@@ -224,6 +225,72 @@
             </thead>
             <tbody id="today-punches-body" class="divide-y divide-slate-100">
               <tr><td colspan="10" class="p-4 text-center text-slate-400">A carregar registros do dia...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ÁREA DE FILTRO SEMANAL (INDIVIDUAL E TODOS OS COLABORADORES) -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-6">
+        <div class="border-b border-slate-200 pb-4">
+          <h3 class="font-bold text-slate-800 text-base flex items-center space-x-2">
+            <i class="fa-solid fa-calendar-week text-teal-600"></i>
+            <span>Relatório Semanal de Horas Trabalhadas</span>
+          </h3>
+          <p class="text-xs text-slate-500 mt-1">Filtre as horas semanais de um colaborador específico ou gere o consolidado de todos os colaboradores.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Colaborador</label>
+            <select id="filter-week-vet" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-teal-600">
+              <option value="ALL">Todos os Colaboradores (Resumo Geral)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Semana de Referência</label>
+            <input type="week" id="filter-week-input" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-teal-600">
+          </div>
+
+          <div>
+            <button id="btn-apply-week-filter" class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-lg shadow transition-colors flex items-center justify-center space-x-2 text-sm">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <span>Filtrar Semana</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- CARD TOTALIZADOR SEMANAL -->
+        <div class="bg-teal-50 border border-teal-200 rounded-xl p-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div class="flex items-center space-x-3">
+            <div class="bg-teal-600 text-white p-3 rounded-xl">
+              <i class="fa-solid fa-business-time text-2xl"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold uppercase text-slate-500">Total de Horas na Semana</p>
+              <p id="selected-week-label" class="text-sm font-semibold text-slate-800">Selecione a semana e clique em Filtrar</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <span id="calculated-week-hours" class="text-3xl font-mono font-bold text-teal-700">00h 00m</span>
+          </div>
+        </div>
+
+        <!-- TABELA DE RESULTADO SEMANAL -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="weekly-table-head">
+              <tr class="bg-slate-100 border-b text-slate-700 uppercase font-bold">
+                <th class="p-3">Colaborador / Data</th>
+                <th class="p-3">Dias Trabalhados</th>
+                <th class="p-3">Horas Regulares</th>
+                <th class="p-3">Horas Plantão</th>
+                <th class="p-3 text-slate-900">Total na Semana</th>
+              </tr>
+            </thead>
+            <tbody id="weekly-punches-body" class="divide-y divide-slate-100">
+              <tr><td colspan="10" class="p-4 text-center text-slate-400">Escolha uma semana e clique em "Filtrar Semana".</td></tr>
             </tbody>
           </table>
         </div>
@@ -320,7 +387,7 @@
       <!-- TABELA DE COLABORADORES CADASTRADOS -->
       <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
-          <h3 class="font-bold text-slate-800 text-sm uppercase">Colaboradores Cadastrados (`vets`)</h3>
+          <h3 class="font-bold text-slate-800 text-sm uppercase">Colaboradores Cadastrados (Ordem Alfabética)</h3>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
@@ -492,18 +559,90 @@
     let allVetsList = [];
     let selectedPunchType = '';
 
-    const now = new Date();
-    document.getElementById('filter-month').value = now.getMonth();
-    document.getElementById('filter-year').value = now.getFullYear();
+    // =========================================================================
+    // FUSO HORÁRIO OFICIAL DE SINOP - MT (America/Cuiaba)
+    // =========================================================================
+    const SINOP_TIMEZONE = 'America/Cuiaba';
+
+    function getSinopDateParts(dateInput = new Date()) {
+      const date = (dateInput instanceof Date) ? dateInput : new Date(dateInput);
+      const formatter = new Intl.DateTimeFormat('en-CA', {
+        timeZone: SINOP_TIMEZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+
+      const parts = {};
+      formatter.formatToParts(date).forEach(({ type, value }) => {
+        parts[type] = value;
+      });
+
+      const hour = parts.hour === '24' ? '00' : parts.hour;
+      return {
+        year: parseInt(parts.year, 10),
+        month: parseInt(parts.month, 10) - 1, // 0 a 11
+        day: parseInt(parts.day, 10),
+        dateKey: `${parts.day}/${parts.month}/${parts.year}`, // DD/MM/AAAA
+        isoDate: `${parts.year}-${parts.month}-${parts.day}`, // YYYY-MM-DD
+        timeShort: `${hour}:${parts.minute}`,                  // HH:MM
+        timeFull: `${hour}:${parts.minute}:${parts.second}`   // HH:MM:SS
+      };
+    }
+
+    function formatSinopLongDate(dateInput = new Date()) {
+      const date = (dateInput instanceof Date) ? dateInput : new Date(dateInput);
+      return date.toLocaleDateString('pt-BR', {
+        timeZone: SINOP_TIMEZONE,
+        weekday: 'short',
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+
+    // Formata lista de horários da mesma classificação (mantém todos os lançamentos visíveis)
+    function formatTimesList(timesArray) {
+      if (!timesArray || timesArray.length === 0) return '--:--';
+      return timesArray.map((t, idx) =>
+        idx > 0
+          ? `<span class="inline-block mt-0.5 px-1.5 py-0.2 bg-slate-100 rounded border border-slate-200">${t}</span>`
+          : `<span>${t}</span>`
+      ).join('<br>');
+    }
+
+    // Inicializa filtros de mês/ano e semana com base no horário de Sinop - MT
+    const sinopNow = getSinopDateParts(new Date());
+    document.getElementById('filter-month').value = sinopNow.month;
+    document.getElementById('filter-year').value = sinopNow.year;
+
+    function getCurrentISOWeekString() {
+      const p = getSinopDateParts(new Date());
+      const d = new Date(Date.UTC(p.year, p.month, p.day));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+      return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    }
+    document.getElementById('filter-week-input').value = getCurrentISOWeekString();
 
     setInterval(() => {
       const current = new Date();
+      const sinopParts = getSinopDateParts(current);
       const clockEl = document.getElementById('clock-display');
       const dateEl = document.getElementById('date-display');
-      if (clockEl) clockEl.innerText = current.toLocaleTimeString('pt-BR');
-      if (dateEl) dateEl.innerText = current.toLocaleDateString('pt-BR', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+      if (clockEl) clockEl.innerText = sinopParts.timeFull;
+      if (dateEl) dateEl.innerText = formatSinopLongDate(current);
     }, 1000);
 
+    // =========================================================================
+    // AUTENTICAÇÃO E PERFIL
+    // =========================================================================
     onAuthStateChanged(auth, async (user) => {
       if (user) {
         await loadUserProfile(user);
@@ -604,6 +743,9 @@
     document.getElementById('nav-btn-report').addEventListener('click', () => showScreen('screen-report'));
     document.getElementById('nav-btn-coord').addEventListener('click', () => showScreen('screen-coord'));
 
+    // =========================================================================
+    // REGISTRO DE PONTO
+    // =========================================================================
     document.querySelectorAll('.btn-punch-action').forEach(btn => {
       btn.addEventListener('click', (e) => {
         const button = e.currentTarget;
@@ -621,7 +763,6 @@
     document.getElementById('btn-cancel-punch').addEventListener('click', closeJustificationModal);
     document.getElementById('btn-cancel-punch-btn').addEventListener('click', closeJustificationModal);
 
-    // REGISTRA O PONTO CAPTURANDO AS COORDENADAS GPS DO DISPOSITIVO
     document.getElementById('btn-confirm-punch').addEventListener('click', async () => {
       if (!currentUser || !selectedPunchType) return;
       const justificationText = document.getElementById('punch-justification-input').value.trim();
@@ -642,23 +783,28 @@
 
     async function savePunch(type, lat, lng, justification) {
       try {
+        const nowUtc = new Date();
+        const sinopInfo = getSinopDateParts(nowUtc);
+
         await addDoc(collection(db, 'punches'), {
           userId: currentUser.uid,
           userEmail: currentUser.email,
           userName: currentUser.name || currentUser.userName || currentUser.email,
           type: type,
-          timestamp: new Date().toISOString(),
+          timestamp: nowUtc.toISOString(),
+          sinopDate: sinopInfo.dateKey,
+          sinopTime: sinopInfo.timeFull,
+          timezone: SINOP_TIMEZONE,
           latitude: lat,
           longitude: lng,
           justification: justification
         });
-        alert(`Ponto registrado com sucesso: ${type}`);
+        alert(`Ponto registrado com sucesso (${sinopInfo.timeFull} - Sinop/MT): ${type}`);
       } catch (err) {
         alert("Erro ao registrar ponto: " + err.message);
       }
     }
 
-    // FORMATA A COORDENADA COMO UM LINK INTERATIVO DO GOOGLE MAPS
     function formatLocationLink(lat, lng) {
       if (lat !== null && lat !== undefined && lng !== null && lng !== undefined) {
         const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
@@ -670,9 +816,20 @@
       return '<span class="text-slate-400 italic">GPS Indisponível</span>';
     }
 
+    function formatMsToHours(ms) {
+      const totalMins = Math.floor(ms / (1000 * 60));
+      const hours = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      return `${hours}h ${mins < 10 ? '0' : ''}${mins}m`;
+    }
+
+    // =========================================================================
+    // LISTA DE COLABORADORES EM ORDEM ALFABÉTICA (A-Z)
+    // =========================================================================
     async function loadVetsList() {
       const vetsTableBody = document.getElementById('vets-table-body');
       const filterSelect = document.getElementById('filter-vet');
+      const weekFilterSelect = document.getElementById('filter-week-vet');
       if (!vetsTableBody) return;
 
       vetsTableBody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">A carregar lista da coleção vets...</td></tr>';
@@ -681,6 +838,7 @@
         const querySnap = await getDocs(collection(db, 'vets'));
         vetsTableBody.innerHTML = '';
         filterSelect.innerHTML = '<option value="">Selecione um veterinário...</option>';
+        weekFilterSelect.innerHTML = '<option value="ALL">Todos os Colaboradores (Resumo Geral)</option>';
         allVetsList = [];
 
         if (querySnap.empty) {
@@ -692,20 +850,36 @@
           const data = docSnap.data();
           const id = docSnap.id;
           allVetsList.push({ id, ...data });
+        });
+
+        allVetsList.sort((a, b) => {
+          const nameA = (a.name || a.userName || a.email || '').trim();
+          const nameB = (b.name || b.userName || b.email || '').trim();
+          return nameA.localeCompare(nameB, 'pt-BR', { sensitivity: 'base' });
+        });
+
+        allVetsList.forEach((vet) => {
+          const id = vet.id;
+          const displayName = vet.name || vet.userName || vet.email;
 
           const opt = document.createElement('option');
           opt.value = id;
-          opt.innerText = `${data.name || data.userName || data.email} (${data.role || 'Veterinário'})`;
+          opt.innerText = `${displayName} (${vet.role || 'Veterinário'})`;
           filterSelect.appendChild(opt);
+
+          const optWeek = document.createElement('option');
+          optWeek.value = id;
+          optWeek.innerText = `${displayName} (${vet.role || 'Veterinário'})`;
+          weekFilterSelect.appendChild(optWeek);
 
           const row = document.createElement('tr');
           row.className = "hover:bg-slate-50 border-b border-slate-100";
           row.innerHTML = `
-            <td class="p-3 font-medium text-slate-800">${data.name || data.userName || '-'}</td>
-            <td class="p-3 text-slate-600">${data.email || '-'}</td>
-            <td class="p-3 text-slate-600">${data.role || '-'}</td>
-            <td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-semibold ${data.accessLevel === 'Coordenação' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">${data.accessLevel || 'Colaborador'}</span></td>
-            <td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-semibold ${data.status === 'Ativo' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${data.status || 'Ativo'}</span></td>
+            <td class="p-3 font-medium text-slate-800">${vet.name || vet.userName || '-'}</td>
+            <td class="p-3 text-slate-600">${vet.email || '-'}</td>
+            <td class="p-3 text-slate-600">${vet.role || '-'}</td>
+            <td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-semibold ${vet.accessLevel === 'Coordenação' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">${vet.accessLevel || 'Colaborador'}</span></td>
+            <td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-semibold ${vet.status === 'Ativo' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${vet.status || 'Ativo'}</span></td>
             <td class="p-3 text-center space-x-2">
               <button data-edit-id="${id}" class="btn-edit-vet text-teal-600 hover:text-teal-800 text-xs font-semibold">Editar</button>
               <button data-delete-id="${id}" class="btn-delete-vet text-rose-600 hover:text-rose-800 text-xs font-semibold">Excluir</button>
@@ -727,13 +901,15 @@
       }
     }
 
-    // CARREGA A FREQUÊNCIA DE HOJE COM LOCALIZAÇÃO DE CADA PONTO
+    // =========================================================================
+    // FREQUÊNCIA GERAL DE HOJE (COM ACRÉSCIMO SEM SOBRESCREVER)
+    // =========================================================================
     async function loadTodayAllPunches() {
       const tbody = document.getElementById('today-punches-body');
       const dateLabel = document.getElementById('today-date-label');
       if (!tbody) return;
 
-      const todayStr = new Date().toLocaleDateString('pt-BR');
+      const todayStr = getSinopDateParts(new Date()).dateKey;
       if (dateLabel) dateLabel.innerText = todayStr;
 
       tbody.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-slate-400">A carregar registros do dia...</td></tr>';
@@ -745,22 +921,28 @@
           return;
         }
 
-        const todayUsers = {};
-
+        const allPunches = [];
         snap.forEach(d => {
           const p = d.data();
-          const pDate = new Date(p.timestamp);
-          if (pDate.toLocaleDateString('pt-BR') === todayStr) {
+          allPunches.push({ ...p, dateObj: new Date(p.timestamp) });
+        });
+        allPunches.sort((a, b) => a.dateObj - b.dateObj);
+
+        const todayUsers = {};
+
+        allPunches.forEach(p => {
+          const sinopParts = getSinopDateParts(p.dateObj);
+          if (sinopParts.dateKey === todayStr) {
             const userName = p.userName || p.userEmail || 'Desconhecido';
             if (!todayUsers[userName]) {
               todayUsers[userName] = {
                 name: userName,
-                entrada: '--:--',
-                almocoSaida: '--:--',
-                almocoRetorno: '--:--',
-                saida: '--:--',
-                plantaoEntrada: '--:--',
-                plantaoSaida: '--:--',
+                entrada: [],
+                almocoSaida: [],
+                almocoRetorno: [],
+                saida: [],
+                plantaoEntrada: [],
+                plantaoSaida: [],
                 totalMs: 0,
                 inTime: null,
                 plantaoInTime: null,
@@ -769,34 +951,34 @@
               };
             }
 
-            const timeStr = pDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            const timeStr = sinopParts.timeShort;
             const type = p.type || '';
 
             if (type === 'Entrada') {
-              todayUsers[userName].entrada = timeStr;
-              todayUsers[userName].inTime = pDate;
+              todayUsers[userName].entrada.push(timeStr);
+              todayUsers[userName].inTime = p.dateObj;
             } else if (type === 'Saída Almoço') {
-              todayUsers[userName].almocoSaida = timeStr;
+              todayUsers[userName].almocoSaida.push(timeStr);
               if (todayUsers[userName].inTime) {
-                todayUsers[userName].totalMs += (pDate - todayUsers[userName].inTime);
+                todayUsers[userName].totalMs += (p.dateObj - todayUsers[userName].inTime);
                 todayUsers[userName].inTime = null;
               }
             } else if (type === 'Retorno Almoço') {
-              todayUsers[userName].almocoRetorno = timeStr;
-              todayUsers[userName].inTime = pDate;
+              todayUsers[userName].almocoRetorno.push(timeStr);
+              todayUsers[userName].inTime = p.dateObj;
             } else if (type === 'Saída') {
-              todayUsers[userName].saida = timeStr;
+              todayUsers[userName].saida.push(timeStr);
               if (todayUsers[userName].inTime) {
-                todayUsers[userName].totalMs += (pDate - todayUsers[userName].inTime);
+                todayUsers[userName].totalMs += (p.dateObj - todayUsers[userName].inTime);
                 todayUsers[userName].inTime = null;
               }
             } else if (type === 'Entrada Plantão') {
-              todayUsers[userName].plantaoEntrada = timeStr;
-              todayUsers[userName].plantaoInTime = pDate;
+              todayUsers[userName].plantaoEntrada.push(timeStr);
+              todayUsers[userName].plantaoInTime = p.dateObj;
             } else if (type === 'Saída Plantão') {
-              todayUsers[userName].plantaoSaida = timeStr;
+              todayUsers[userName].plantaoSaida.push(timeStr);
               if (todayUsers[userName].plantaoInTime) {
-                todayUsers[userName].totalMs += (pDate - todayUsers[userName].plantaoInTime);
+                todayUsers[userName].totalMs += (p.dateObj - todayUsers[userName].plantaoInTime);
                 todayUsers[userName].plantaoInTime = null;
               }
             }
@@ -806,13 +988,13 @@
             }
 
             if (p.justification && p.justification.trim() !== '') {
-              todayUsers[userName].justifications.push(`[${type}]: ${p.justification}`);
+              todayUsers[userName].justifications.push(`[${type} - ${timeStr}]: ${p.justification}`);
             }
           }
         });
 
         tbody.innerHTML = '';
-        const userKeys = Object.keys(todayUsers);
+        const userKeys = Object.keys(todayUsers).sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
 
         if (userKeys.length === 0) {
           tbody.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-slate-400">Nenhum ponto registrado hoje até o momento.</td></tr>';
@@ -821,28 +1003,24 @@
 
         userKeys.forEach(uKey => {
           const u = todayUsers[uKey];
-          const totalMins = Math.floor(u.totalMs / (1000 * 60));
-          const hours = Math.floor(totalMins / 60);
-          const mins = totalMins % 60;
-          const totalStr = `${hours}h ${mins < 10 ? '0' : ''}${mins}m`;
-          const justStr = u.justifications.length > 0 ? `<span class="text-amber-700 font-semibold">${u.justifications.join(' | ')}</span>` : '<span class="text-slate-400 italic">-</span>';
+          const totalStr = formatMsToHours(u.totalMs);
+          const justStr = u.justifications.length > 0 ? `<span class="text-amber-700 font-semibold">${u.justifications.join(' <br> ')}</span>` : '<span class="text-slate-400 italic">-</span>';
 
-          // EXIBE AS LOCALIZAÇÕES DOS PONTOS DO DIA
           let locHtml = '<span class="text-slate-400 italic">Sem GPS</span>';
           if (u.locations.length > 0) {
             locHtml = u.locations.map(loc => formatLocationLink(loc.lat, loc.lng)).join(' <br> ');
           }
 
           const row = document.createElement('tr');
-          row.className = "hover:bg-slate-50 border-b border-slate-100 font-mono";
+          row.className = "hover:bg-slate-50 border-b border-slate-100 font-mono align-top";
           row.innerHTML = `
             <td class="p-3 font-sans font-bold text-slate-800">${u.name}</td>
-            <td class="p-3 text-emerald-700 font-semibold">${u.entrada}</td>
-            <td class="p-3 text-amber-700 font-semibold">${u.almocoSaida}</td>
-            <td class="p-3 text-blue-700 font-semibold">${u.almocoRetorno}</td>
-            <td class="p-3 text-rose-700 font-semibold">${u.saida}</td>
-            <td class="p-3 text-purple-700 font-semibold">${u.plantaoEntrada}</td>
-            <td class="p-3 text-indigo-700 font-semibold">${u.plantaoSaida}</td>
+            <td class="p-3 text-emerald-700 font-semibold">${formatTimesList(u.entrada)}</td>
+            <td class="p-3 text-amber-700 font-semibold">${formatTimesList(u.almocoSaida)}</td>
+            <td class="p-3 text-blue-700 font-semibold">${formatTimesList(u.almocoRetorno)}</td>
+            <td class="p-3 text-rose-700 font-semibold">${formatTimesList(u.saida)}</td>
+            <td class="p-3 text-purple-700 font-semibold">${formatTimesList(u.plantaoEntrada)}</td>
+            <td class="p-3 text-indigo-700 font-semibold">${formatTimesList(u.plantaoSaida)}</td>
             <td class="p-3 text-slate-900 font-bold bg-slate-50">${totalStr}</td>
             <td class="p-3 font-sans text-xs">${locHtml}</td>
             <td class="p-3 font-sans text-xs">${justStr}</td>
@@ -858,58 +1036,70 @@
 
     document.getElementById('btn-refresh-today').addEventListener('click', loadTodayAllPunches);
 
+    // =========================================================================
+    // AGRUPAMENTO DIÁRIO ACUMULATIVO (MANTÉM TODOS OS REGISTROS DA MESMA CLASSE)
+    // =========================================================================
     function groupPunchesByDate(punchesList) {
       const grouped = {};
 
       punchesList.forEach(p => {
         const d = p.dateObj;
-        const dateKey = d.toLocaleDateString('pt-BR');
+        const sinopParts = getSinopDateParts(d);
+        const dateKey = sinopParts.dateKey;
 
         if (!grouped[dateKey]) {
           grouped[dateKey] = {
             dateStr: dateKey,
-            entrada: '--:--',
-            almocoSaida: '--:--',
-            almocoRetorno: '--:--',
-            saida: '--:--',
-            plantaoEntrada: '--:--',
-            plantaoSaida: '--:--',
+            entrada: [],
+            almocoSaida: [],
+            almocoRetorno: [],
+            saida: [],
+            plantaoEntrada: [],
+            plantaoSaida: [],
             locations: [],
             justifications: [],
+            regularMs: 0,
+            plantaoMs: 0,
             totalMs: 0,
             inTime: null,
             plantaoInTime: null
           };
         }
 
-        const timeStr = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const timeStr = sinopParts.timeShort;
         const type = p.type || '';
 
         if (type === 'Entrada') {
-          grouped[dateKey].entrada = timeStr;
+          grouped[dateKey].entrada.push(timeStr);
           grouped[dateKey].inTime = d;
         } else if (type === 'Saída Almoço') {
-          grouped[dateKey].almocoSaida = timeStr;
+          grouped[dateKey].almocoSaida.push(timeStr);
           if (grouped[dateKey].inTime) {
-            grouped[dateKey].totalMs += (d - grouped[dateKey].inTime);
+            const diff = (d - grouped[dateKey].inTime);
+            grouped[dateKey].regularMs += diff;
+            grouped[dateKey].totalMs += diff;
             grouped[dateKey].inTime = null;
           }
         } else if (type === 'Retorno Almoço') {
-          grouped[dateKey].almocoRetorno = timeStr;
+          grouped[dateKey].almocoRetorno.push(timeStr);
           grouped[dateKey].inTime = d;
         } else if (type === 'Saída') {
-          grouped[dateKey].saida = timeStr;
+          grouped[dateKey].saida.push(timeStr);
           if (grouped[dateKey].inTime) {
-            grouped[dateKey].totalMs += (d - grouped[dateKey].inTime);
+            const diff = (d - grouped[dateKey].inTime);
+            grouped[dateKey].regularMs += diff;
+            grouped[dateKey].totalMs += diff;
             grouped[dateKey].inTime = null;
           }
         } else if (type === 'Entrada Plantão') {
-          grouped[dateKey].plantaoEntrada = timeStr;
+          grouped[dateKey].plantaoEntrada.push(timeStr);
           grouped[dateKey].plantaoInTime = d;
         } else if (type === 'Saída Plantão') {
-          grouped[dateKey].plantaoSaida = timeStr;
+          grouped[dateKey].plantaoSaida.push(timeStr);
           if (grouped[dateKey].plantaoInTime) {
-            grouped[dateKey].totalMs += (d - grouped[dateKey].plantaoInTime);
+            const diff = (d - grouped[dateKey].plantaoInTime);
+            grouped[dateKey].plantaoMs += diff;
+            grouped[dateKey].totalMs += diff;
             grouped[dateKey].plantaoInTime = null;
           }
         }
@@ -919,14 +1109,238 @@
         }
 
         if (p.justification && p.justification.trim() !== '') {
-          grouped[dateKey].justifications.push(`[${type}]: ${p.justification}`);
+          grouped[dateKey].justifications.push(`[${type} - ${timeStr}]: ${p.justification}`);
         }
       });
 
       return grouped;
     }
 
-    // PESQUISA MENSAL DO COLABORADOR COM COLUNA DE LOCALIZAÇÃO (MAPA)
+    // =========================================================================
+    // FILTRO SEMANAL (INDIVIDUAL E TODOS OS COLABORADORES)
+    // =========================================================================
+    function getWeekBoundsFromISOWeek(weekVal) {
+      const [yearStr, weekStr] = weekVal.split('-W');
+      const year = parseInt(yearStr, 10);
+      const week = parseInt(weekStr, 10);
+
+      const jan4 = new Date(Date.UTC(year, 0, 4));
+      const jan4Day = jan4.getUTCDay() || 7;
+      const monday = new Date(jan4);
+      monday.setUTCDate(jan4.getUTCDate() - jan4Day + 1 + (week - 1) * 7);
+
+      const sunday = new Date(monday);
+      sunday.setUTCDate(monday.getUTCDate() + 6);
+
+      const startIso = monday.toISOString().slice(0, 10);
+      const endIso = sunday.toISOString().slice(0, 10);
+
+      const formatBr = (iso) => {
+        const [y, m, d] = iso.split('-');
+        return `${d}/${m}/${y}`;
+      };
+
+      return {
+        startIso,
+        endIso,
+        label: `Semana ${week}/${year} (${formatBr(startIso)} a ${formatBr(endIso)})`
+      };
+    }
+
+    document.getElementById('btn-apply-week-filter').addEventListener('click', async () => {
+      const selectedVetId = document.getElementById('filter-week-vet').value;
+      const weekVal = document.getElementById('filter-week-input').value;
+      const thead = document.getElementById('weekly-table-head');
+      const tbody = document.getElementById('weekly-punches-body');
+      const labelEl = document.getElementById('selected-week-label');
+      const totalEl = document.getElementById('calculated-week-hours');
+
+      if (!weekVal) {
+        alert("Selecione uma semana válida.");
+        return;
+      }
+
+      const bounds = getWeekBoundsFromISOWeek(weekVal);
+      tbody.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-slate-400">Calculando horas semanais...</td></tr>';
+
+      try {
+        const snap = await getDocs(collection(db, 'punches'));
+        const allPunches = [];
+        snap.forEach(d => {
+          const data = d.data();
+          const dateObj = new Date(data.timestamp);
+          const sinopParts = getSinopDateParts(dateObj);
+          if (sinopParts.isoDate >= bounds.startIso && sinopParts.isoDate <= bounds.endIso) {
+            allPunches.push({ id: d.id, ...data, dateObj, sinopParts });
+          }
+        });
+
+        allPunches.sort((a, b) => a.dateObj - b.dateObj);
+
+        if (selectedVetId === 'ALL') {
+          labelEl.innerText = `Todos os Colaboradores • ${bounds.label}`;
+          thead.innerHTML = `
+            <tr class="bg-slate-100 border-b text-slate-700 uppercase font-bold">
+              <th class="p-3">Colaborador</th>
+              <th class="p-3">Cargo</th>
+              <th class="p-3 text-center">Dias com Registro</th>
+              <th class="p-3 text-emerald-700">Horas Regulares</th>
+              <th class="p-3 text-purple-700">Horas Plantão</th>
+              <th class="p-3 text-slate-900 bg-slate-200/60">Total na Semana</th>
+            </tr>
+          `;
+
+          const summaryMap = {};
+          allVetsList.forEach(v => {
+            summaryMap[v.id] = {
+              id: v.id,
+              email: (v.email || '').toLowerCase(),
+              name: v.name || v.userName || v.email,
+              role: v.role || 'Veterinário',
+              punches: []
+            };
+          });
+
+          allPunches.forEach(p => {
+            let target = summaryMap[p.userId];
+            if (!target && p.userEmail) {
+              target = Object.values(summaryMap).find(item => item.email === p.userEmail.toLowerCase());
+            }
+            if (!target) {
+              const fallbackKey = p.userId || p.userEmail || p.userName || 'desconhecido';
+              if (!summaryMap[fallbackKey]) {
+                summaryMap[fallbackKey] = {
+                  id: fallbackKey,
+                  email: (p.userEmail || '').toLowerCase(),
+                  name: p.userName || p.userEmail || 'Desconhecido',
+                  role: '-',
+                  punches: []
+                };
+              }
+              target = summaryMap[fallbackKey];
+            }
+            target.punches.push(p);
+          });
+
+          const sortedCollaborators = Object.values(summaryMap).sort((a, b) =>
+            a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
+          );
+
+          tbody.innerHTML = '';
+          let grandTotalMs = 0;
+
+          if (sortedCollaborators.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Nenhum colaborador encontrado.</td></tr>';
+            totalEl.innerText = '00h 00m';
+            return;
+          }
+
+          sortedCollaborators.forEach(colab => {
+            const grouped = groupPunchesByDate(colab.punches);
+            const daysKeys = Object.keys(grouped);
+            let regMs = 0;
+            let planMs = 0;
+            let totMs = 0;
+
+            daysKeys.forEach(dk => {
+              regMs += grouped[dk].regularMs;
+              planMs += grouped[dk].plantaoMs;
+              totMs += grouped[dk].totalMs;
+            });
+
+            grandTotalMs += totMs;
+
+            const row = document.createElement('tr');
+            row.className = "hover:bg-slate-50 border-b border-slate-100";
+            row.innerHTML = `
+              <td class="p-3 font-bold text-slate-800">${colab.name}</td>
+              <td class="p-3 text-slate-600">${colab.role}</td>
+              <td class="p-3 text-center font-mono font-semibold text-slate-700">${daysKeys.length}</td>
+              <td class="p-3 font-mono text-emerald-700 font-semibold">${formatMsToHours(regMs)}</td>
+              <td class="p-3 font-mono text-purple-700 font-semibold">${formatMsToHours(planMs)}</td>
+              <td class="p-3 font-mono text-slate-900 font-bold bg-slate-50">${formatMsToHours(totMs)}</td>
+            `;
+            tbody.appendChild(row);
+          });
+
+          totalEl.innerText = formatMsToHours(grandTotalMs);
+
+        } else {
+          const vet = allVetsList.find(v => v.id === selectedVetId);
+          const vetName = vet ? (vet.name || vet.userName || vet.email) : 'Colaborador';
+          labelEl.innerText = `${vetName} • ${bounds.label}`;
+
+          thead.innerHTML = `
+            <tr class="bg-slate-100 border-b text-slate-700 uppercase font-bold">
+              <th class="p-3">Data</th>
+              <th class="p-3 text-emerald-700">Entrada</th>
+              <th class="p-3 text-amber-700">Saída Almoço</th>
+              <th class="p-3 text-blue-700">Retorno Almoço</th>
+              <th class="p-3 text-rose-700">Saída</th>
+              <th class="p-3 text-purple-700">Ent. Plantão</th>
+              <th class="p-3 text-indigo-700">Saí. Plantão</th>
+              <th class="p-3 text-slate-900">Total Dia</th>
+              <th class="p-3 text-teal-700">Localização (GPS)</th>
+              <th class="p-3">Justificativas</th>
+            </tr>
+          `;
+
+          const vetPunches = allPunches.filter(p =>
+            p.userId === selectedVetId ||
+            (vet && vet.email && p.userEmail && p.userEmail.toLowerCase() === vet.email.toLowerCase())
+          );
+
+          if (vetPunches.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-slate-400">Nenhum ponto registrado para este colaborador na semana selecionada.</td></tr>';
+            totalEl.innerText = '00h 00m';
+            return;
+          }
+
+          const groupedDays = groupPunchesByDate(vetPunches);
+          tbody.innerHTML = '';
+          let weeklyTotalMs = 0;
+
+          Object.keys(groupedDays).forEach(dateKey => {
+            const day = groupedDays[dateKey];
+            weeklyTotalMs += day.totalMs;
+
+            const justStr = day.justifications.length > 0
+              ? `<span class="text-amber-700 font-semibold">${day.justifications.join(' <br> ')}</span>`
+              : '<span class="text-slate-400 italic">-</span>';
+
+            let locHtml = '<span class="text-slate-400 italic">Sem GPS</span>';
+            if (day.locations.length > 0) {
+              locHtml = day.locations.map(loc => formatLocationLink(loc.lat, loc.lng)).join(' <br> ');
+            }
+
+            const row = document.createElement('tr');
+            row.className = "hover:bg-slate-50 border-b border-slate-100 font-mono align-top";
+            row.innerHTML = `
+              <td class="p-3 font-sans font-medium text-slate-800">${day.dateStr}</td>
+              <td class="p-3 text-emerald-700 font-semibold">${formatTimesList(day.entrada)}</td>
+              <td class="p-3 text-amber-700 font-semibold">${formatTimesList(day.almocoSaida)}</td>
+              <td class="p-3 text-blue-700 font-semibold">${formatTimesList(day.almocoRetorno)}</td>
+              <td class="p-3 text-rose-700 font-semibold">${formatTimesList(day.saida)}</td>
+              <td class="p-3 text-purple-700 font-semibold">${formatTimesList(day.plantaoEntrada)}</td>
+              <td class="p-3 text-indigo-700 font-semibold">${formatTimesList(day.plantaoSaida)}</td>
+              <td class="p-3 text-slate-900 font-bold bg-slate-50">${formatMsToHours(day.totalMs)}</td>
+              <td class="p-3 font-sans text-xs">${locHtml}</td>
+              <td class="p-3 font-sans text-xs">${justStr}</td>
+            `;
+            tbody.appendChild(row);
+          });
+
+          totalEl.innerText = formatMsToHours(weeklyTotalMs);
+        }
+      } catch (err) {
+        console.error("Erro no filtro semanal:", err);
+        tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-rose-500">Erro ao gerar relatório semanal: ${err.message}</td></tr>`;
+      }
+    });
+
+    // =========================================================================
+    // PESQUISA MENSAL DO COLABORADOR
+    // =========================================================================
     document.getElementById('btn-apply-filter').addEventListener('click', async () => {
       const vetId = document.getElementById('filter-vet').value;
       const targetMonth = parseInt(document.getElementById('filter-month').value);
@@ -966,7 +1380,8 @@
         let filteredPunches = [];
         rawPunches.forEach(data => {
           const pDate = new Date(data.timestamp);
-          if (pDate.getMonth() === targetMonth && pDate.getFullYear() === targetYear) {
+          const sinopParts = getSinopDateParts(pDate);
+          if (sinopParts.month === targetMonth && sinopParts.year === targetYear) {
             filteredPunches.push({ ...data, dateObj: pDate });
           }
         });
@@ -988,12 +1403,8 @@
           const day = groupedDays[dateKey];
           monthlyTotalMs += day.totalMs;
 
-          const totalMins = Math.floor(day.totalMs / (1000 * 60));
-          const dHours = Math.floor(totalMins / 60);
-          const dMins = totalMins % 60;
-          const dayTotalStr = `${dHours}h ${dMins < 10 ? '0' : ''}${dMins}m`;
-
-          const justStr = day.justifications.length > 0 ? `<span class="text-amber-700 font-semibold">${day.justifications.join(' | ')}</span>` : '<span class="text-slate-400 italic">-</span>';
+          const dayTotalStr = formatMsToHours(day.totalMs);
+          const justStr = day.justifications.length > 0 ? `<span class="text-amber-700 font-semibold">${day.justifications.join(' <br> ')}</span>` : '<span class="text-slate-400 italic">-</span>';
 
           let locHtml = '<span class="text-slate-400 italic">Sem GPS</span>';
           if (day.locations.length > 0) {
@@ -1001,15 +1412,15 @@
           }
 
           const row = document.createElement('tr');
-          row.className = "hover:bg-slate-50 border-b border-slate-100 font-mono";
+          row.className = "hover:bg-slate-50 border-b border-slate-100 font-mono align-top";
           row.innerHTML = `
             <td class="p-3 font-sans font-medium text-slate-800">${day.dateStr}</td>
-            <td class="p-3 text-emerald-700 font-semibold">${day.entrada}</td>
-            <td class="p-3 text-amber-700 font-semibold">${day.almocoSaida}</td>
-            <td class="p-3 text-blue-700 font-semibold">${day.almocoRetorno}</td>
-            <td class="p-3 text-rose-700 font-semibold">${day.saida}</td>
-            <td class="p-3 text-purple-700 font-semibold">${day.plantaoEntrada}</td>
-            <td class="p-3 text-indigo-700 font-semibold">${day.plantaoSaida}</td>
+            <td class="p-3 text-emerald-700 font-semibold">${formatTimesList(day.entrada)}</td>
+            <td class="p-3 text-amber-700 font-semibold">${formatTimesList(day.almocoSaida)}</td>
+            <td class="p-3 text-blue-700 font-semibold">${formatTimesList(day.almocoRetorno)}</td>
+            <td class="p-3 text-rose-700 font-semibold">${formatTimesList(day.saida)}</td>
+            <td class="p-3 text-purple-700 font-semibold">${formatTimesList(day.plantaoEntrada)}</td>
+            <td class="p-3 text-indigo-700 font-semibold">${formatTimesList(day.plantaoSaida)}</td>
             <td class="p-3 text-slate-900 font-bold bg-slate-50">${dayTotalStr}</td>
             <td class="p-3 font-sans text-xs">${locHtml}</td>
             <td class="p-3 font-sans text-xs">${justStr}</td>
@@ -1017,10 +1428,7 @@
           tableBody.appendChild(row);
         });
 
-        const totalMinutes = Math.floor(monthlyTotalMs / (1000 * 60));
-        const hours = Math.floor(totalMinutes / 60);
-        const mins = totalMinutes % 60;
-        hoursDisplay.innerText = `${hours}h ${mins < 10 ? '0' : ''}${mins}m`;
+        hoursDisplay.innerText = formatMsToHours(monthlyTotalMs);
 
       } catch (err) {
         console.error("Erro ao consultar pontos:", err);
@@ -1028,7 +1436,9 @@
       }
     });
 
+    // =========================================================================
     // FORMULÁRIO DE CADASTRO/EDIÇÃO DE VETERINÁRIOS
+    // =========================================================================
     document.getElementById('form-vet').addEventListener('submit', async (event) => {
       event.preventDefault();
       const vetId = document.getElementById('vet-id').value;
@@ -1105,7 +1515,9 @@
     document.getElementById('btn-close-modal-x').addEventListener('click', closeVetModal);
     document.getElementById('btn-close-modal-cancel').addEventListener('click', closeVetModal);
 
+    // =========================================================================
     // MEU RELATÓRIO MENSAL
+    // =========================================================================
     async function loadMyPunches() {
       const listEl = document.getElementById('my-punches-list');
       if (!listEl || !currentUser) return;
@@ -1133,13 +1545,8 @@
 
         Object.keys(groupedDays).forEach(dateKey => {
           const day = groupedDays[dateKey];
-
-          const totalMins = Math.floor(day.totalMs / (1000 * 60));
-          const dHours = Math.floor(totalMins / 60);
-          const dMins = totalMins % 60;
-          const dayTotalStr = `${dHours}h ${dMins < 10 ? '0' : ''}${dMins}m`;
-
-          const justStr = day.justifications.length > 0 ? `<span class="text-amber-700 font-semibold">${day.justifications.join(' | ')}</span>` : '<span class="text-slate-400 italic">-</span>';
+          const dayTotalStr = formatMsToHours(day.totalMs);
+          const justStr = day.justifications.length > 0 ? `<span class="text-amber-700 font-semibold">${day.justifications.join(' <br> ')}</span>` : '<span class="text-slate-400 italic">-</span>';
 
           let locHtml = '<span class="text-slate-400 italic">Sem GPS</span>';
           if (day.locations.length > 0) {
@@ -1147,15 +1554,15 @@
           }
 
           const row = document.createElement('tr');
-          row.className = "hover:bg-slate-50 border-b border-slate-100 font-mono";
+          row.className = "hover:bg-slate-50 border-b border-slate-100 font-mono align-top";
           row.innerHTML = `
             <td class="p-3 font-sans font-medium text-slate-800">${day.dateStr}</td>
-            <td class="p-3 text-emerald-700 font-semibold">${day.entrada}</td>
-            <td class="p-3 text-amber-700 font-semibold">${day.almocoSaida}</td>
-            <td class="p-3 text-blue-700 font-semibold">${day.almocoRetorno}</td>
-            <td class="p-3 text-rose-700 font-semibold">${day.saida}</td>
-            <td class="p-3 text-purple-700 font-semibold">${day.plantaoEntrada}</td>
-            <td class="p-3 text-indigo-700 font-semibold">${day.plantaoSaida}</td>
+            <td class="p-3 text-emerald-700 font-semibold">${formatTimesList(day.entrada)}</td>
+            <td class="p-3 text-amber-700 font-semibold">${formatTimesList(day.almocoSaida)}</td>
+            <td class="p-3 text-blue-700 font-semibold">${formatTimesList(day.almocoRetorno)}</td>
+            <td class="p-3 text-rose-700 font-semibold">${formatTimesList(day.saida)}</td>
+            <td class="p-3 text-purple-700 font-semibold">${formatTimesList(day.plantaoEntrada)}</td>
+            <td class="p-3 text-indigo-700 font-semibold">${formatTimesList(day.plantaoSaida)}</td>
             <td class="p-3 text-slate-900 font-bold bg-slate-50">${dayTotalStr}</td>
             <td class="p-3 font-sans text-xs">${locHtml}</td>
             <td class="p-3 font-sans text-xs">${justStr}</td>
