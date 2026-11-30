@@ -30,8 +30,9 @@
       <!-- PAINEL DO UTILIZADOR LOGADO -->
       <div id="user-header-info" class="hidden flex items-center space-x-4">
         <div class="text-right hidden sm:block">
-          <p id="header-user-email" class="text-sm font-semibold text-slate-200"></p>
-          <p id="header-user-role" class="text-xs text-teal-400 font-medium"></p>
+          <p id="header-user-name" class="text-sm font-bold text-white"></p>
+          <p id="header-user-email" class="text-xs text-slate-300"></p>
+          <p id="header-user-role" class="text-[11px] text-teal-400 font-medium"></p>
         </div>
         <button id="btn-logout" class="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white p-2.5 rounded-lg transition-colors border border-slate-700" title="Sair do sistema">
           <i class="fa-solid fa-right-from-bracket"></i>
@@ -560,6 +561,22 @@
     let selectedPunchType = '';
 
     // =========================================================================
+    // UTILITÁRIOS DE SEGURANÇA E FORMATAÇÃO
+    // =========================================================================
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeEmail(email) {
+      return String(email ?? '').trim().toLowerCase();
+    }
+
+    // =========================================================================
     // FUSO HORÁRIO OFICIAL DE SINOP - MT (America/Cuiaba)
     // =========================================================================
     const SINOP_TIMEZONE = 'America/Cuiaba';
@@ -585,12 +602,12 @@
       const hour = parts.hour === '24' ? '00' : parts.hour;
       return {
         year: parseInt(parts.year, 10),
-        month: parseInt(parts.month, 10) - 1, // 0 a 11
+        month: parseInt(parts.month, 10) - 1,
         day: parseInt(parts.day, 10),
-        dateKey: `${parts.day}/${parts.month}/${parts.year}`, // DD/MM/AAAA
-        isoDate: `${parts.year}-${parts.month}-${parts.day}`, // YYYY-MM-DD
-        timeShort: `${hour}:${parts.minute}`,                  // HH:MM
-        timeFull: `${hour}:${parts.minute}:${parts.second}`   // HH:MM:SS
+        dateKey: `${parts.day}/${parts.month}/${parts.year}`,
+        isoDate: `${parts.year}-${parts.month}-${parts.day}`,
+        timeShort: `${hour}:${parts.minute}`,
+        timeFull: `${hour}:${parts.minute}:${parts.second}`
       };
     }
 
@@ -605,17 +622,15 @@
       });
     }
 
-    // Formata lista de horários da mesma classificação (mantém todos os lançamentos visíveis)
     function formatTimesList(timesArray) {
       if (!timesArray || timesArray.length === 0) return '--:--';
       return timesArray.map((t, idx) =>
         idx > 0
-          ? `<span class="inline-block mt-0.5 px-1.5 py-0.2 bg-slate-100 rounded border border-slate-200">${t}</span>`
-          : `<span>${t}</span>`
+          ? `<span class="inline-block mt-0.5 px-1.5 py-0.2 bg-slate-100 rounded border border-slate-200">${escapeHtml(t)}</span>`
+          : `<span>${escapeHtml(t)}</span>`
       ).join('<br>');
     }
 
-    // Inicializa filtros de mês/ano e semana com base no horário de Sinop - MT
     const sinopNow = getSinopDateParts(new Date());
     document.getElementById('filter-month').value = sinopNow.month;
     document.getElementById('filter-year').value = sinopNow.year;
@@ -643,72 +658,161 @@
     // =========================================================================
     // AUTENTICAÇÃO E PERFIL
     // =========================================================================
+    function resetSessionState() {
+      currentUser = null;
+      allVetsList = [];
+      selectedPunchType = '';
+
+      const nameEl = document.getElementById('header-user-name');
+      const emailEl = document.getElementById('header-user-email');
+      const roleEl = document.getElementById('header-user-role');
+      const coordBtn = document.getElementById('nav-btn-coord');
+      const myPunchesEl = document.getElementById('my-punches-list');
+      const todayBodyEl = document.getElementById('today-punches-body');
+      const vetsBodyEl = document.getElementById('vets-table-body');
+
+      if (nameEl) nameEl.innerText = '';
+      if (emailEl) emailEl.innerText = '';
+      if (roleEl) roleEl.innerText = '';
+      if (coordBtn) coordBtn.classList.add('hidden');
+      if (myPunchesEl) myPunchesEl.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-slate-400">Nenhum registro encontrado.</td></tr>';
+      if (todayBodyEl) todayBodyEl.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-slate-400">A carregar registros do dia...</td></tr>';
+      if (vetsBodyEl) vetsBodyEl.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">A carregar colaboradores...</td></tr>';
+    }
+
+    function showLoginScreen() {
+      document.getElementById('screen-login').classList.remove('hidden');
+      document.getElementById('user-header-info').classList.add('hidden');
+      document.getElementById('app-nav').classList.add('hidden');
+      hideAllScreens();
+    }
+
     onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        await loadUserProfile(user);
-        document.getElementById('screen-login').classList.add('hidden');
-        document.getElementById('user-header-info').classList.remove('hidden');
-        document.getElementById('app-nav').classList.remove('hidden');
-        showScreen('screen-punch');
-      } else {
-        currentUser = null;
-        document.getElementById('screen-login').classList.remove('hidden');
-        document.getElementById('user-header-info').classList.add('hidden');
-        document.getElementById('app-nav').classList.add('hidden');
-        hideAllScreens();
+      resetSessionState();
+
+      if (!user) {
+        showLoginScreen();
+        return;
       }
+
+      const loaded = await loadUserProfile(user);
+      if (!loaded || !currentUser || currentUser.uid !== user.uid) {
+        showLoginScreen();
+        return;
+      }
+
+      document.getElementById('screen-login').classList.add('hidden');
+      document.getElementById('user-header-info').classList.remove('hidden');
+      document.getElementById('app-nav').classList.remove('hidden');
+      showScreen('screen-punch');
     });
 
     async function loadUserProfile(user) {
       try {
+        if (!user || !user.uid) return false;
+
+        const authEmail = normalizeEmail(user.email);
         const vetDocRef = doc(db, 'vets', user.uid);
         const vetDocSnap = await getDoc(vetDocRef);
 
         if (vetDocSnap.exists()) {
-          currentUser = { uid: user.uid, ...vetDocSnap.data() };
-        } else {
-          const q = query(collection(db, 'vets'), where('email', '==', user.email));
+          const data = vetDocSnap.data();
+          currentUser = {
+            uid: user.uid,
+            docId: vetDocSnap.id,
+            ...data,
+            email: authEmail || normalizeEmail(data.email)
+          };
+          updateUIForUser();
+          return true;
+        }
+
+        if (authEmail) {
+          const q = query(collection(db, 'vets'), where('email', '==', authEmail));
           const querySnap = await getDocs(q);
 
-          if (!querySnap.empty) {
-            const docData = querySnap.docs[0];
-            currentUser = { uid: user.uid, docId: docData.id, ...docData.data() };
-          } else {
+          const exactMatch = querySnap.docs.find((d) => normalizeEmail(d.data().email) === authEmail);
+
+          if (exactMatch) {
+            const data = exactMatch.data();
+            const syncedProfile = {
+              ...data,
+              uid: user.uid,
+              email: authEmail,
+              updatedAt: new Date().toISOString()
+            };
+
+            await setDoc(doc(db, 'vets', user.uid), syncedProfile, { merge: true });
+
             currentUser = {
               uid: user.uid,
-              email: user.email,
-              name: user.email,
-              accessLevel: 'Colaborador',
-              role: 'Colaborador'
+              docId: user.uid,
+              ...syncedProfile
             };
+            updateUIForUser();
+            return true;
           }
         }
+
+        const defaultProfile = {
+          uid: user.uid,
+          email: authEmail,
+          name: authEmail || user.uid,
+          accessLevel: 'Colaborador',
+          role: 'Colaborador',
+          status: 'Ativo',
+          createdAt: new Date().toISOString()
+        };
+
+        await setDoc(doc(db, 'vets', user.uid), defaultProfile, { merge: true });
+
+        currentUser = {
+          ...defaultProfile,
+          docId: user.uid
+        };
         updateUIForUser();
+        return true;
+
       } catch (error) {
         console.error("Erro ao carregar perfil:", error);
+        currentUser = null;
+        alert("Não foi possível carregar o perfil do usuário: " + error.message);
+        return false;
       }
     }
 
     function updateUIForUser() {
       if (!currentUser) return;
 
+      const displayName = currentUser.name || currentUser.userName || currentUser.email || '';
+      const nameEl = document.getElementById('header-user-name');
+      if (nameEl) nameEl.innerText = displayName;
+
       document.getElementById('header-user-email').innerText = currentUser.email || '';
       document.getElementById('header-user-role').innerText = `${currentUser.role || 'Colaborador'} • ${currentUser.accessLevel || 'Colaborador'}`;
 
       const coordBtn = document.getElementById('nav-btn-coord');
-      const isCoord = (currentUser.accessLevel === 'Coordenação' || currentUser.accessLevel === 'Coordenador' || currentUser.role === 'Coordenador Veterinário');
+      const isCoord = (
+        currentUser.accessLevel === 'Coordenação' ||
+        currentUser.accessLevel === 'Coordenador' ||
+        currentUser.role === 'Coordenador Veterinário'
+      );
 
-      if (isCoord) {
-        coordBtn.classList.remove('hidden');
-      } else {
-        coordBtn.classList.add('hidden');
+      if (coordBtn) {
+        if (isCoord) {
+          coordBtn.classList.remove('hidden');
+        } else {
+          coordBtn.classList.add('hidden');
+        }
       }
     }
 
     document.getElementById('form-login').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const email = document.getElementById('login-email').value;
+      const email = normalizeEmail(document.getElementById('login-email').value);
       const pass = document.getElementById('login-password').value;
+
+      resetSessionState();
 
       try {
         await signInWithEmailAndPassword(auth, email, pass);
@@ -717,9 +821,17 @@
       }
     });
 
-    document.getElementById('btn-logout').addEventListener('click', () => signOut(auth));
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      resetSessionState();
+      await signOut(auth);
+    });
 
     function showScreen(screenId) {
+      if (!currentUser || !auth.currentUser) {
+        showLoginScreen();
+        return;
+      }
+
       hideAllScreens();
       const screen = document.getElementById(screenId);
       if (screen) screen.classList.remove('hidden');
@@ -748,6 +860,10 @@
     // =========================================================================
     document.querySelectorAll('.btn-punch-action').forEach(btn => {
       btn.addEventListener('click', (e) => {
+        if (!currentUser || !auth.currentUser) {
+          showLoginScreen();
+          return;
+        }
         const button = e.currentTarget;
         selectedPunchType = button.getAttribute('data-type');
         document.getElementById('punch-type-title').innerText = selectedPunchType;
@@ -764,7 +880,7 @@
     document.getElementById('btn-cancel-punch-btn').addEventListener('click', closeJustificationModal);
 
     document.getElementById('btn-confirm-punch').addEventListener('click', async () => {
-      if (!currentUser || !selectedPunchType) return;
+      if (!currentUser || !auth.currentUser || !selectedPunchType) return;
       const justificationText = document.getElementById('punch-justification-input').value.trim();
 
       closeJustificationModal();
@@ -783,13 +899,20 @@
 
     async function savePunch(type, lat, lng, justification) {
       try {
+        const activeAuthUser = auth.currentUser;
+        if (!activeAuthUser || !currentUser || currentUser.uid !== activeAuthUser.uid) {
+          throw new Error("Sessão inválida ou expirada. Faça login novamente.");
+        }
+
         const nowUtc = new Date();
         const sinopInfo = getSinopDateParts(nowUtc);
+        const activeEmail = normalizeEmail(activeAuthUser.email || currentUser.email);
+        const activeName = currentUser.name || currentUser.userName || activeEmail;
 
         await addDoc(collection(db, 'punches'), {
-          userId: currentUser.uid,
-          userEmail: currentUser.email,
-          userName: currentUser.name || currentUser.userName || currentUser.email,
+          userId: activeAuthUser.uid,
+          userEmail: activeEmail,
+          userName: activeName,
           type: type,
           timestamp: nowUtc.toISOString(),
           sinopDate: sinopInfo.dateKey,
@@ -807,11 +930,15 @@
 
     function formatLocationLink(lat, lng) {
       if (lat !== null && lat !== undefined && lng !== null && lng !== undefined) {
-        const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`;
-        return `<a href="${mapsUrl}" target="_blank" class="text-teal-600 hover:text-teal-800 font-semibold underline flex items-center space-x-1">
-                  <i class="fa-solid fa-map-pin"></i>
-                  <span>${lat.toFixed(4)}, ${lng.toFixed(4)}</span>
-                </a>`;
+        const safeLat = Number(lat);
+        const safeLng = Number(lng);
+        if (!Number.isNaN(safeLat) && !Number.isNaN(safeLng)) {
+          const mapsUrl = `https://www.google.com/maps?q=${safeLat},${safeLng}`;
+          return `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" class="text-teal-600 hover:text-teal-800 font-semibold underline flex items-center space-x-1">
+                    <i class="fa-solid fa-map-pin"></i>
+                    <span>${safeLat.toFixed(4)}, ${safeLng.toFixed(4)}</span>
+                  </a>`;
+        }
       }
       return '<span class="text-slate-400 italic">GPS Indisponível</span>';
     }
@@ -830,7 +957,7 @@
       const vetsTableBody = document.getElementById('vets-table-body');
       const filterSelect = document.getElementById('filter-vet');
       const weekFilterSelect = document.getElementById('filter-week-vet');
-      if (!vetsTableBody) return;
+      if (!vetsTableBody || !auth.currentUser) return;
 
       vetsTableBody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">A carregar lista da coleção vets...</td></tr>';
 
@@ -875,14 +1002,14 @@
           const row = document.createElement('tr');
           row.className = "hover:bg-slate-50 border-b border-slate-100";
           row.innerHTML = `
-            <td class="p-3 font-medium text-slate-800">${vet.name || vet.userName || '-'}</td>
-            <td class="p-3 text-slate-600">${vet.email || '-'}</td>
-            <td class="p-3 text-slate-600">${vet.role || '-'}</td>
-            <td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-semibold ${vet.accessLevel === 'Coordenação' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">${vet.accessLevel || 'Colaborador'}</span></td>
-            <td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-semibold ${vet.status === 'Ativo' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${vet.status || 'Ativo'}</span></td>
+            <td class="p-3 font-medium text-slate-800">${escapeHtml(vet.name || vet.userName || '-')}</td>
+            <td class="p-3 text-slate-600">${escapeHtml(vet.email || '-')}</td>
+            <td class="p-3 text-slate-600">${escapeHtml(vet.role || '-')}</td>
+            <td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-semibold ${vet.accessLevel === 'Coordenação' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">${escapeHtml(vet.accessLevel || 'Colaborador')}</span></td>
+            <td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-semibold ${vet.status === 'Ativo' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${escapeHtml(vet.status || 'Ativo')}</span></td>
             <td class="p-3 text-center space-x-2">
-              <button data-edit-id="${id}" class="btn-edit-vet text-teal-600 hover:text-teal-800 text-xs font-semibold">Editar</button>
-              <button data-delete-id="${id}" class="btn-delete-vet text-rose-600 hover:text-rose-800 text-xs font-semibold">Excluir</button>
+              <button data-edit-id="${escapeHtml(id)}" class="btn-edit-vet text-teal-600 hover:text-teal-800 text-xs font-semibold">Editar</button>
+              <button data-delete-id="${escapeHtml(id)}" class="btn-delete-vet text-rose-600 hover:text-rose-800 text-xs font-semibold">Excluir</button>
             </td>
           `;
           vetsTableBody.appendChild(row);
@@ -898,6 +1025,7 @@
 
       } catch (error) {
         console.error("Erro ao carregar lista:", error);
+        vetsTableBody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-rose-500">Erro ao carregar colaboradores: ${escapeHtml(error.message)}</td></tr>`;
       }
     }
 
@@ -907,7 +1035,7 @@
     async function loadTodayAllPunches() {
       const tbody = document.getElementById('today-punches-body');
       const dateLabel = document.getElementById('today-date-label');
-      if (!tbody) return;
+      if (!tbody || !auth.currentUser) return;
 
       const todayStr = getSinopDateParts(new Date()).dateKey;
       if (dateLabel) dateLabel.innerText = todayStr;
@@ -933,9 +1061,10 @@
         allPunches.forEach(p => {
           const sinopParts = getSinopDateParts(p.dateObj);
           if (sinopParts.dateKey === todayStr) {
+            const userKey = p.userId || normalizeEmail(p.userEmail) || p.userName || 'desconhecido';
             const userName = p.userName || p.userEmail || 'Desconhecido';
-            if (!todayUsers[userName]) {
-              todayUsers[userName] = {
+            if (!todayUsers[userKey]) {
+              todayUsers[userKey] = {
                 name: userName,
                 entrada: [],
                 almocoSaida: [],
@@ -955,56 +1084,59 @@
             const type = p.type || '';
 
             if (type === 'Entrada') {
-              todayUsers[userName].entrada.push(timeStr);
-              todayUsers[userName].inTime = p.dateObj;
+              todayUsers[userKey].entrada.push(timeStr);
+              todayUsers[userKey].inTime = p.dateObj;
             } else if (type === 'Saída Almoço') {
-              todayUsers[userName].almocoSaida.push(timeStr);
-              if (todayUsers[userName].inTime) {
-                todayUsers[userName].totalMs += (p.dateObj - todayUsers[userName].inTime);
-                todayUsers[userName].inTime = null;
+              todayUsers[userKey].almocoSaida.push(timeStr);
+              if (todayUsers[userKey].inTime) {
+                todayUsers[userKey].totalMs += (p.dateObj - todayUsers[userKey].inTime);
+                todayUsers[userKey].inTime = null;
               }
             } else if (type === 'Retorno Almoço') {
-              todayUsers[userName].almocoRetorno.push(timeStr);
-              todayUsers[userName].inTime = p.dateObj;
+              todayUsers[userKey].almocoRetorno.push(timeStr);
+              todayUsers[userKey].inTime = p.dateObj;
             } else if (type === 'Saída') {
-              todayUsers[userName].saida.push(timeStr);
-              if (todayUsers[userName].inTime) {
-                todayUsers[userName].totalMs += (p.dateObj - todayUsers[userName].inTime);
-                todayUsers[userName].inTime = null;
+              todayUsers[userKey].saida.push(timeStr);
+              if (todayUsers[userKey].inTime) {
+                todayUsers[userKey].totalMs += (p.dateObj - todayUsers[userKey].inTime);
+                todayUsers[userKey].inTime = null;
               }
             } else if (type === 'Entrada Plantão') {
-              todayUsers[userName].plantaoEntrada.push(timeStr);
-              todayUsers[userName].plantaoInTime = p.dateObj;
+              todayUsers[userKey].plantaoEntrada.push(timeStr);
+              todayUsers[userKey].plantaoInTime = p.dateObj;
             } else if (type === 'Saída Plantão') {
-              todayUsers[userName].plantaoSaida.push(timeStr);
-              if (todayUsers[userName].plantaoInTime) {
-                todayUsers[userName].totalMs += (p.dateObj - todayUsers[userName].plantaoInTime);
-                todayUsers[userName].plantaoInTime = null;
+              todayUsers[userKey].plantaoSaida.push(timeStr);
+              if (todayUsers[userKey].plantaoInTime) {
+                todayUsers[userKey].totalMs += (p.dateObj - todayUsers[userKey].plantaoInTime);
+                todayUsers[userKey].plantaoInTime = null;
               }
             }
 
             if (p.latitude && p.longitude) {
-              todayUsers[userName].locations.push({ lat: p.latitude, lng: p.longitude, type });
+              todayUsers[userKey].locations.push({ lat: p.latitude, lng: p.longitude, type });
             }
 
             if (p.justification && p.justification.trim() !== '') {
-              todayUsers[userName].justifications.push(`[${type} - ${timeStr}]: ${p.justification}`);
+              todayUsers[userKey].justifications.push(`[${escapeHtml(type)} - ${escapeHtml(timeStr)}]: ${escapeHtml(p.justification)}`);
             }
           }
         });
 
         tbody.innerHTML = '';
-        const userKeys = Object.keys(todayUsers).sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
+        const sortedEntries = Object.values(todayUsers).sort((a, b) =>
+          a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' })
+        );
 
-        if (userKeys.length === 0) {
+        if (sortedEntries.length === 0) {
           tbody.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-slate-400">Nenhum ponto registrado hoje até o momento.</td></tr>';
           return;
         }
 
-        userKeys.forEach(uKey => {
-          const u = todayUsers[uKey];
+        sortedEntries.forEach(u => {
           const totalStr = formatMsToHours(u.totalMs);
-          const justStr = u.justifications.length > 0 ? `<span class="text-amber-700 font-semibold">${u.justifications.join(' <br> ')}</span>` : '<span class="text-slate-400 italic">-</span>';
+          const justStr = u.justifications.length > 0
+            ? `<span class="text-amber-700 font-semibold">${u.justifications.join(' <br> ')}</span>`
+            : '<span class="text-slate-400 italic">-</span>';
 
           let locHtml = '<span class="text-slate-400 italic">Sem GPS</span>';
           if (u.locations.length > 0) {
@@ -1014,7 +1146,7 @@
           const row = document.createElement('tr');
           row.className = "hover:bg-slate-50 border-b border-slate-100 font-mono align-top";
           row.innerHTML = `
-            <td class="p-3 font-sans font-bold text-slate-800">${u.name}</td>
+            <td class="p-3 font-sans font-bold text-slate-800">${escapeHtml(u.name)}</td>
             <td class="p-3 text-emerald-700 font-semibold">${formatTimesList(u.entrada)}</td>
             <td class="p-3 text-amber-700 font-semibold">${formatTimesList(u.almocoSaida)}</td>
             <td class="p-3 text-blue-700 font-semibold">${formatTimesList(u.almocoRetorno)}</td>
@@ -1030,7 +1162,7 @@
 
       } catch (err) {
         console.error("Erro ao carregar pontos do dia:", err);
-        tbody.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-rose-500">Erro ao carregar dados do dia.</td></tr>';
+        tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-rose-500">Erro ao carregar dados do dia: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
@@ -1109,7 +1241,7 @@
         }
 
         if (p.justification && p.justification.trim() !== '') {
-          grouped[dateKey].justifications.push(`[${type} - ${timeStr}]: ${p.justification}`);
+          grouped[dateKey].justifications.push(`[${escapeHtml(type)} - ${escapeHtml(timeStr)}]: ${escapeHtml(p.justification)}`);
         }
       });
 
@@ -1148,6 +1280,7 @@
     }
 
     document.getElementById('btn-apply-week-filter').addEventListener('click', async () => {
+      if (!auth.currentUser) return;
       const selectedVetId = document.getElementById('filter-week-vet').value;
       const weekVal = document.getElementById('filter-week-input').value;
       const thead = document.getElementById('weekly-table-head');
@@ -1194,7 +1327,7 @@
           allVetsList.forEach(v => {
             summaryMap[v.id] = {
               id: v.id,
-              email: (v.email || '').toLowerCase(),
+              email: normalizeEmail(v.email),
               name: v.name || v.userName || v.email,
               role: v.role || 'Veterinário',
               punches: []
@@ -1202,16 +1335,17 @@
           });
 
           allPunches.forEach(p => {
+            const pEmail = normalizeEmail(p.userEmail);
             let target = summaryMap[p.userId];
-            if (!target && p.userEmail) {
-              target = Object.values(summaryMap).find(item => item.email === p.userEmail.toLowerCase());
+            if (!target && pEmail) {
+              target = Object.values(summaryMap).find(item => item.email === pEmail);
             }
             if (!target) {
-              const fallbackKey = p.userId || p.userEmail || p.userName || 'desconhecido';
+              const fallbackKey = p.userId || pEmail || p.userName || 'desconhecido';
               if (!summaryMap[fallbackKey]) {
                 summaryMap[fallbackKey] = {
                   id: fallbackKey,
-                  email: (p.userEmail || '').toLowerCase(),
+                  email: pEmail,
                   name: p.userName || p.userEmail || 'Desconhecido',
                   role: '-',
                   punches: []
@@ -1253,8 +1387,8 @@
             const row = document.createElement('tr');
             row.className = "hover:bg-slate-50 border-b border-slate-100";
             row.innerHTML = `
-              <td class="p-3 font-bold text-slate-800">${colab.name}</td>
-              <td class="p-3 text-slate-600">${colab.role}</td>
+              <td class="p-3 font-bold text-slate-800">${escapeHtml(colab.name)}</td>
+              <td class="p-3 text-slate-600">${escapeHtml(colab.role)}</td>
               <td class="p-3 text-center font-mono font-semibold text-slate-700">${daysKeys.length}</td>
               <td class="p-3 font-mono text-emerald-700 font-semibold">${formatMsToHours(regMs)}</td>
               <td class="p-3 font-mono text-purple-700 font-semibold">${formatMsToHours(planMs)}</td>
@@ -1268,6 +1402,7 @@
         } else {
           const vet = allVetsList.find(v => v.id === selectedVetId);
           const vetName = vet ? (vet.name || vet.userName || vet.email) : 'Colaborador';
+          const vetEmail = vet ? normalizeEmail(vet.email) : '';
           labelEl.innerText = `${vetName} • ${bounds.label}`;
 
           thead.innerHTML = `
@@ -1287,7 +1422,7 @@
 
           const vetPunches = allPunches.filter(p =>
             p.userId === selectedVetId ||
-            (vet && vet.email && p.userEmail && p.userEmail.toLowerCase() === vet.email.toLowerCase())
+            (vetEmail && normalizeEmail(p.userEmail) === vetEmail)
           );
 
           if (vetPunches.length === 0) {
@@ -1316,7 +1451,7 @@
             const row = document.createElement('tr');
             row.className = "hover:bg-slate-50 border-b border-slate-100 font-mono align-top";
             row.innerHTML = `
-              <td class="p-3 font-sans font-medium text-slate-800">${day.dateStr}</td>
+              <td class="p-3 font-sans font-medium text-slate-800">${escapeHtml(day.dateStr)}</td>
               <td class="p-3 text-emerald-700 font-semibold">${formatTimesList(day.entrada)}</td>
               <td class="p-3 text-amber-700 font-semibold">${formatTimesList(day.almocoSaida)}</td>
               <td class="p-3 text-blue-700 font-semibold">${formatTimesList(day.almocoRetorno)}</td>
@@ -1334,7 +1469,7 @@
         }
       } catch (err) {
         console.error("Erro no filtro semanal:", err);
-        tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-rose-500">Erro ao gerar relatório semanal: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-rose-500">Erro ao gerar relatório semanal: ${escapeHtml(err.message)}</td></tr>`;
       }
     });
 
@@ -1342,9 +1477,10 @@
     // PESQUISA MENSAL DO COLABORADOR
     // =========================================================================
     document.getElementById('btn-apply-filter').addEventListener('click', async () => {
+      if (!auth.currentUser) return;
       const vetId = document.getElementById('filter-vet').value;
-      const targetMonth = parseInt(document.getElementById('filter-month').value);
-      const targetYear = parseInt(document.getElementById('filter-year').value);
+      const targetMonth = parseInt(document.getElementById('filter-month').value, 10);
+      const targetYear = parseInt(document.getElementById('filter-year').value, 10);
       const tableBody = document.getElementById('filtered-punches-body');
       const hoursDisplay = document.getElementById('calculated-total-hours');
       const vetNameDisplay = document.getElementById('selected-vet-name');
@@ -1355,18 +1491,19 @@
       }
 
       const selectedVet = allVetsList.find(v => v.id === vetId);
+      const vetEmail = selectedVet ? normalizeEmail(selectedVet.email) : '';
       vetNameDisplay.innerText = selectedVet ? `${selectedVet.name || selectedVet.email} - Mês ${targetMonth + 1}/${targetYear}` : '';
       tableBody.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-slate-400">A buscar registros do colaborador...</td></tr>';
 
       try {
         const q1 = query(collection(db, 'punches'), where('userId', '==', vetId));
-        let snap = await getDocs(q1);
+        const snap = await getDocs(q1);
 
         let rawPunches = [];
         snap.forEach(d => rawPunches.push({ id: d.id, ...d.data() }));
 
-        if (rawPunches.length === 0 && selectedVet && selectedVet.email) {
-          const q2 = query(collection(db, 'punches'), where('userEmail', '==', selectedVet.email));
+        if (rawPunches.length === 0 && vetEmail) {
+          const q2 = query(collection(db, 'punches'), where('userEmail', '==', vetEmail));
           const snap2 = await getDocs(q2);
           snap2.forEach(d => rawPunches.push({ id: d.id, ...d.data() }));
         }
@@ -1404,7 +1541,9 @@
           monthlyTotalMs += day.totalMs;
 
           const dayTotalStr = formatMsToHours(day.totalMs);
-          const justStr = day.justifications.length > 0 ? `<span class="text-amber-700 font-semibold">${day.justifications.join(' <br> ')}</span>` : '<span class="text-slate-400 italic">-</span>';
+          const justStr = day.justifications.length > 0
+            ? `<span class="text-amber-700 font-semibold">${day.justifications.join(' <br> ')}</span>`
+            : '<span class="text-slate-400 italic">-</span>';
 
           let locHtml = '<span class="text-slate-400 italic">Sem GPS</span>';
           if (day.locations.length > 0) {
@@ -1414,7 +1553,7 @@
           const row = document.createElement('tr');
           row.className = "hover:bg-slate-50 border-b border-slate-100 font-mono align-top";
           row.innerHTML = `
-            <td class="p-3 font-sans font-medium text-slate-800">${day.dateStr}</td>
+            <td class="p-3 font-sans font-medium text-slate-800">${escapeHtml(day.dateStr)}</td>
             <td class="p-3 text-emerald-700 font-semibold">${formatTimesList(day.entrada)}</td>
             <td class="p-3 text-amber-700 font-semibold">${formatTimesList(day.almocoSaida)}</td>
             <td class="p-3 text-blue-700 font-semibold">${formatTimesList(day.almocoRetorno)}</td>
@@ -1432,7 +1571,7 @@
 
       } catch (err) {
         console.error("Erro ao consultar pontos:", err);
-        tableBody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-rose-500 font-semibold">Erro ao consultar histórico: ${err.message}</td></tr>`;
+        tableBody.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-rose-500 font-semibold">Erro ao consultar histórico: ${escapeHtml(err.message)}</td></tr>`;
       }
     });
 
@@ -1441,13 +1580,16 @@
     // =========================================================================
     document.getElementById('form-vet').addEventListener('submit', async (event) => {
       event.preventDefault();
-      const vetId = document.getElementById('vet-id').value;
+      if (!auth.currentUser) return;
+
+      const vetId = document.getElementById('vet-id').value.trim();
+      const normalizedVetEmail = normalizeEmail(document.getElementById('vet-email').value);
 
       const vetData = {
-        name: document.getElementById('vet-name').value,
-        userName: document.getElementById('vet-username').value,
-        email: document.getElementById('vet-email').value,
-        role: document.getElementById('vet-role').value,
+        name: document.getElementById('vet-name').value.trim(),
+        userName: document.getElementById('vet-username').value.trim(),
+        email: normalizedVetEmail,
+        role: document.getElementById('vet-role').value.trim(),
         accessLevel: document.getElementById('vet-access').value,
         status: document.getElementById('vet-status').value,
         updatedAt: new Date().toISOString()
@@ -1470,18 +1612,20 @@
     });
 
     async function deleteVet(docId) {
+      if (!auth.currentUser || !docId) return;
       if (confirm("Tem certeza de que deseja remover este cadastro?")) {
         try {
           await deleteDoc(doc(db, 'vets', docId));
           alert("Cadastro removido com sucesso!");
           loadVetsList();
         } catch (error) {
-          alert("Erro ao excluir registro.");
+          alert("Erro ao excluir registro: " + error.message);
         }
       }
     }
 
     async function editVet(docId) {
+      if (!auth.currentUser || !docId) return;
       try {
         const snap = await getDoc(doc(db, 'vets', docId));
         if (snap.exists()) {
@@ -1520,12 +1664,13 @@
     // =========================================================================
     async function loadMyPunches() {
       const listEl = document.getElementById('my-punches-list');
-      if (!listEl || !currentUser) return;
+      const activeAuthUser = auth.currentUser;
+      if (!listEl || !activeAuthUser || !currentUser || currentUser.uid !== activeAuthUser.uid) return;
 
       listEl.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-slate-400">A carregar registros...</td></tr>';
 
       try {
-        const q = query(collection(db, 'punches'), where('userId', '==', currentUser.uid));
+        const q = query(collection(db, 'punches'), where('userId', '==', activeAuthUser.uid));
         const snap = await getDocs(q);
         listEl.innerHTML = '';
 
@@ -1546,7 +1691,9 @@
         Object.keys(groupedDays).forEach(dateKey => {
           const day = groupedDays[dateKey];
           const dayTotalStr = formatMsToHours(day.totalMs);
-          const justStr = day.justifications.length > 0 ? `<span class="text-amber-700 font-semibold">${day.justifications.join(' <br> ')}</span>` : '<span class="text-slate-400 italic">-</span>';
+          const justStr = day.justifications.length > 0
+            ? `<span class="text-amber-700 font-semibold">${day.justifications.join(' <br> ')}</span>`
+            : '<span class="text-slate-400 italic">-</span>';
 
           let locHtml = '<span class="text-slate-400 italic">Sem GPS</span>';
           if (day.locations.length > 0) {
@@ -1556,7 +1703,7 @@
           const row = document.createElement('tr');
           row.className = "hover:bg-slate-50 border-b border-slate-100 font-mono align-top";
           row.innerHTML = `
-            <td class="p-3 font-sans font-medium text-slate-800">${day.dateStr}</td>
+            <td class="p-3 font-sans font-medium text-slate-800">${escapeHtml(day.dateStr)}</td>
             <td class="p-3 text-emerald-700 font-semibold">${formatTimesList(day.entrada)}</td>
             <td class="p-3 text-amber-700 font-semibold">${formatTimesList(day.almocoSaida)}</td>
             <td class="p-3 text-blue-700 font-semibold">${formatTimesList(day.almocoRetorno)}</td>
@@ -1572,6 +1719,7 @@
 
       } catch (err) {
         console.error("Erro ao carregar histórico:", err);
+        listEl.innerHTML = `<tr><td colspan="10" class="p-4 text-center text-rose-500">Erro ao carregar histórico: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
   </script>
